@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Explicit visibility lets the probe distinguish AppList Hider filtering
+         from Android's ordinary package-visibility default. -->
+    <queries>
+        <package android:name="com.personal.abuid.a" />
+        <package android:name="com.personal.abuid.b" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="AppList Hider Probe"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

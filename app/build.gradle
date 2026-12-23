@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.personal.probetest'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.personal.probetest"
+        minSdk 31
+        targetSdk 31
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
