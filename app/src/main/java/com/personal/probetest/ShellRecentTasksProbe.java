@@ -14,49 +14,77 @@ import java.util.List;
  */
 public final class ShellRecentTasksProbe {
     public static void main(String[] args) {
-        System.out.println("ShellRecentTasksProbe callerUid=" + Process.myUid());
+        String operation = args.length > 0 ? args[0] : "recentTasks";
+        System.out.println("ShellBinderProbe callerUid=" + Process.myUid()
+                + " operation=" + operation);
         try {
-            int userId = args.length > 0 ? Integer.parseInt(args[0]) : 0;
             exemptHiddenApi();
-            Class<?> manager = Class.forName("android.os.ServiceManager");
-            IBinder binder = (IBinder) manager.getMethod("getService", String.class)
-                    .invoke(null, "activity_task");
-            if (binder == null) throw new IllegalStateException("activity_task service unavailable");
-            Class<?> stub = Class.forName("android.app.IActivityTaskManager$Stub");
-            Class<?> binderType = Class.forName("android.os.IBinder");
-            Object service = stub.getMethod("asInterface", binderType).invoke(null, binder);
-            Method target = null;
-            for (Method method : service.getClass().getMethods()) {
-                if (!"getRecentTasks".equals(method.getName())
-                        || method.getParameterTypes().length != 3) continue;
-                Class<?>[] types = method.getParameterTypes();
-                if (types[0] == int.class && types[1] == int.class && types[2] == int.class) {
-                    target = method;
-                    break;
+            if ("recentTasks".equals(operation)) {
+                int userId = args.length > 1 ? Integer.parseInt(args[1]) : 0;
+                Object result = invoke("activity_task",
+                        "android.app.IActivityTaskManager$Stub",
+                        "getRecentTasks", new Object[]{50, 0, userId});
+                if (result == null) {
+                    System.out.println("RESULT=null");
+                    return;
                 }
-            }
-            if (target == null) throw new NoSuchMethodException("IActivityTaskManager.getRecentTasks");
-            Object result = target.invoke(service, 50, 0, userId);
-            if (result == null) {
-                System.out.println("RESULT=null");
+                Object listObject = result.getClass().getMethod("getList").invoke(result);
+                if (!(listObject instanceof List)) {
+                    System.out.println("UNEXPECTED_RESULT=" + listObject);
+                    return;
+                }
+                System.out.println("RESULT_COUNT=" + ((List<?>) listObject).size());
+                for (Object task : (List<?>) listObject) {
+                    String pkg = packageOf(task);
+                    if (pkg != null) System.out.println("TASK_PACKAGE=" + pkg);
+                }
                 return;
             }
-            Object listObject = result.getClass().getMethod("getList").invoke(result);
-            if (!(listObject instanceof List)) {
-                System.out.println("UNEXPECTED_RESULT=" + listObject);
+            if ("killUid".equals(operation) || "killUidForPermissionChange".equals(operation)) {
+                int uid = Integer.parseInt(args[1]);
+                int appId = uid % 100000;
+                int userId = uid / 100000;
+                Object result = invoke("activity", "android.app.IActivityManager$Stub",
+                        operation, new Object[]{appId, userId, "AppList Hider Probe"});
+                System.out.println("KILL_CALL_RETURN=" + result);
                 return;
             }
-            System.out.println("RESULT_COUNT=" + ((List<?>) listObject).size());
-            for (Object task : (List<?>) listObject) {
-                String pkg = packageOf(task);
-                if (pkg != null) System.out.println("TASK_PACKAGE=" + pkg);
-            }
+            throw new IllegalArgumentException("Unsupported operation: " + operation);
         } catch (Throwable error) {
             Throwable cause = error;
             while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
             System.out.println("ERROR=" + cause.getClass().getName() + ": " + cause.getMessage());
             cause.printStackTrace(System.out);
         }
+    }
+
+    private static Object invoke(String serviceName, String stubName,
+                                 String methodName, Object[] args) throws Exception {
+        Class<?> manager = Class.forName("android.os.ServiceManager");
+        IBinder binder = (IBinder) manager.getMethod("getService", String.class)
+                .invoke(null, serviceName);
+        if (binder == null) throw new IllegalStateException(serviceName + " service unavailable");
+        Class<?> stub = Class.forName(stubName);
+        Class<?> binderType = Class.forName("android.os.IBinder");
+        Object service = stub.getMethod("asInterface", binderType).invoke(null, binder);
+        Method target = null;
+        for (Method method : service.getClass().getMethods()) {
+            if (!method.getName().equals(methodName)
+                    || method.getParameterTypes().length != args.length) continue;
+            Class<?>[] types = method.getParameterTypes();
+            boolean match = true;
+            for (int i = 0; i < types.length; i++) {
+                if (args[i] == null || !types[i].isInstance(args[i])
+                        && !(types[i] == int.class && args[i] instanceof Integer)) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) { target = method; break; }
+        }
+        if (target == null) throw new NoSuchMethodException(stubName + "." + methodName);
+        target.setAccessible(true);
+        return target.invoke(service, args);
     }
 
     private static String packageOf(Object task) {
