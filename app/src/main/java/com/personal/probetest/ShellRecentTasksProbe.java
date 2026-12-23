@@ -4,6 +4,8 @@ import android.content.ComponentName;
 import android.os.IBinder;
 import android.os.Process;
 
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
+
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -97,13 +99,12 @@ public final class ShellRecentTasksProbe {
         return null;
     }
 
-    private static void exemptHiddenApi() throws Exception {
-        Class<?> vmRuntime = Class.forName("dalvik.system.VMRuntime");
-        Method getRuntime = vmRuntime.getDeclaredMethod("getRuntime");
-        getRuntime.setAccessible(true);
-        Object runtime = getRuntime.invoke(null);
-        Method exemptions = vmRuntime.getDeclaredMethod("setHiddenApiExemptions", String[].class);
-        exemptions.setAccessible(true);
-        exemptions.invoke(runtime, (Object) new String[]{"L"});
+    private static void exemptHiddenApi() {
+        if (!HiddenApiBypass.setHiddenApiExemptions(
+                "Landroid/", "Lcom/android/internal/", "Ldalvik/system/")) {
+            throw new IllegalStateException(
+                    "LSPosed HiddenApiBypass could not enable required API access.");
+        }
+        System.out.println("Hidden API access initialized with LSPosed HiddenApiBypass.");
     }
 }
