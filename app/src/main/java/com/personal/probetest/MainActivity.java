@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
         runStep("killUid shared-UID filtering as shell", () -> testKillUidAsShell("killUid"));
         runStep("killUidForPermissionChange as shell", () -> testKillUidAsShell("killUidForPermissionChange"));
         runStep("killPackageDependents", this::testKillDependents);
-        runStep("recent-task filtering", this::testRecentTasks);
+        runStep("recent-task filtering as shell", this::testRecentTasksAsShell);
     }
 
     private void runStep(String label, Runnable step) {
