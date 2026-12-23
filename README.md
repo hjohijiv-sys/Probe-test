@@ -20,7 +20,7 @@ The app uses reflective access to Android's Binder service interfaces. This bypa
 - Process handling: `killUid`, `killUidForPermissionChange`, `killPackageDependents`
 - Recent tasks: `getRecentTasks`
 
-The app logs the Binder method it dispatched and any returned value or exception. A call counts as reaching an AppList Hider hook only when the corresponding `[AppListHider]` log appears in system_server. A client-side error, permission denial, or missing method is not proof that the hook worked. The recent-task hook runs after the framework method returns, so the app also offers a separate root-assisted launcher that starts a tiny `app_process` helper as UID 2000 (shell), not UID 0; approve the Magisk prompt for that button only if you want to run this test.
+The app logs the Binder method it dispatched and any returned value or exception. A call counts as reaching an AppList Hider hook only when the corresponding `[AppListHider]` log appears in system_server. A client-side error, permission denial, or missing method is not proof that the hook worked. The recent-task hook runs after the framework method returns, and UID-wide process-kill APIs require `KILL_UID`. The app therefore offers root-assisted launchers that start a tiny `app_process` helper as UID 2000 (shell), not UID 0, for recent-task retrieval and the two UID-kill operations. Approve the Magisk prompt only when you intend to run those tests.
 
 ## Important test conditions
 
@@ -29,7 +29,7 @@ The app logs the Binder method it dispatched and any returned value or exception
 3. For UID-wide tests (`setUidMode`, `killUid`, and `killUidForPermissionChange`), enter the **full UID** shared by A/B. The appId/userId are derived from that value.
 4. To validate shared-UID process preservation, launch B first so its process is running, then target the shared UID in the `killUid` test. Verify B remains alive afterward.
 5. The **Run all direct enforcement probes** button performs state-changing calls. If a hook is absent or fails, some calls may actually disable, suspend, hide, revoke a permission from, or terminate the test package. Use root to restore test state if necessary.
-6. Run the recent-task test only after creating a recent task for A. Try the ordinary-app button first; if Android denies it, use **Test recent tasks as shell (root required)**. That helper starts as shell UID 2000 and should have the platform task-visibility permission. The root grant is used only to launch that shell-UID process; the Binder request itself is not made as root.
+6. For shared-UID process filtering, launch B first, enter the full shared UID, and use **Test shared-UID kill as shell**. Verify that B's process remains alive and look for `preserved non-hidden process during shared-UID kill` in system_server. The shell route is necessary because `killUid` requires `KILL_UID`; an ordinary-app call can reach the hook but may be rejected by the framework before ProcessList runs.\n7. Run the recent-task test only after creating a recent task for A. Use **Test recent tasks as shell (root required)** if the ordinary-app call is denied. The helper starts as shell UID 2000 and should have the platform task-visibility permission. The root grant is used only to launch that shell-UID process; the Binder request itself is not made as root.
 
 ## Build
 
