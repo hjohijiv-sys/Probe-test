@@ -18,6 +18,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
+
 import java.lang.reflect.Array;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -325,11 +327,13 @@ public class MainActivity extends Activity {
     private void runShellProbe(String operation, String argument) {
         try {
             String apkPath = getApplicationInfo().sourceDir;
-            String inner = "CLASSPATH=" + shellQuote(apkPath)
+            String inner = "id; cat /proc/self/attr/current; CLASSPATH=" + shellQuote(apkPath)
                     + " app_process /system/bin com.personal.probetest.ShellRecentTasksProbe "
                     + shellQuote(operation) + " " + shellQuote(argument);
-            String command = "su 2000 -c " + shellQuote(inner);
-            java.lang.Process process = new ProcessBuilder("su", "-c", command)
+            // MagiskSU must grant this app root. It then drops capabilities and starts
+            // app_process as the real Android shell identity (UID/GID 2000).
+            java.lang.Process process = new ProcessBuilder(
+                    "su", "--drop-cap", "-Z", "u:r:shell:s0", "2000", "-c", inner)
                     .redirectErrorStream(true).start();
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream()))) {
@@ -461,14 +465,19 @@ public class MainActivity extends Activity {
         return type;
     }
 
-    private void exemptHiddenApi() throws Exception {
-        Class<?> vmRuntime = Class.forName("dalvik.system.VMRuntime");
-        Method getRuntime = vmRuntime.getDeclaredMethod("getRuntime");
-        getRuntime.setAccessible(true);
-        Object runtime = getRuntime.invoke(null);
-        Method exemptions = vmRuntime.getDeclaredMethod("setHiddenApiExemptions", String[].class);
-        exemptions.setAccessible(true);
-        exemptions.invoke(runtime, (Object) new String[]{"L"});
+    private static volatile boolean hiddenApiExemptionsEnabled;
+
+    private void exemptHiddenApi() {
+        if (hiddenApiExemptionsEnabled) return;
+        synchronized (MainActivity.class) {
+            if (hiddenApiExemptionsEnabled) return;
+            boolean enabled = HiddenApiBypass.setHiddenApiExemptions(
+                    "Landroid/", "Lcom/android/internal/", "Ldalvik/system/");
+            if (!enabled) throw new IllegalStateException(
+                    "LSPosed HiddenApiBypass could not enable required API access.");
+            hiddenApiExemptionsEnabled = true;
+            append("Hidden API access initialized with LSPosed HiddenApiBypass.");
+        }
     }
 
     private String formatResult(Object result) {
