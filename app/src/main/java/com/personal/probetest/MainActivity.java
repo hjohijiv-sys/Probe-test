@@ -442,11 +442,11 @@ public class MainActivity extends Activity {
                 + ": " + String.valueOf(error.getMessage()));
     }
 
-    private void appendSection(String title) { append("\\n=== " + title + " ==="); }
+    private void appendSection(String title) { append("\n=== " + title + " ==="); }
 
     private void append(String message) {
         String time = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(new Date());
-        synchronized (logLock) { log.append(time).append("  ").append(message).append('\\n'); }
+        synchronized (logLock) { log.append(time).append("  ").append(message).append('\n'); }
         runOnUiThread(() -> output.setText(log.toString()));
     }
 
