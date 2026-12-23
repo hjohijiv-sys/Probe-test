@@ -97,15 +97,27 @@ public class MainActivity extends Activity {
         addButton(root, "Clear log", v -> clearLog());
         addButton(root, "Share log", v -> shareLog());
 
-        ScrollView scroll = new ScrollView(this);
+        TextView outputHeading = new TextView(this);
+        outputHeading.setText("Probe results");
+        outputHeading.setTextSize(18);
+        outputHeading.setPadding(0, dp(16), 0, dp(4));
+        root.addView(outputHeading);
+
         output = new TextView(this);
         output.setTextSize(12);
         output.setTextIsSelectable(true);
-        output.setPadding(0, dp(12), 0, dp(12));
-        scroll.addView(output);
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+        output.setPadding(0, dp(8), 0, dp(12));
+        root.addView(output, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // The entire screen, including every button and the output log, must scroll.
+        ScrollView pageScroll = new ScrollView(this);
+        pageScroll.setFillViewport(true);
+        pageScroll.addView(root, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT));
+        setContentView(pageScroll);
 
         append("Ready. Caller UID=" + Process.myUid() + ", package=" + getPackageName());
         append("Android API=" + android.os.Build.VERSION.SDK_INT);
