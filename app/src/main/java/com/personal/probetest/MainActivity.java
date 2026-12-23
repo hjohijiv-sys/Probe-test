@@ -18,7 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.lang.reflect.Array;
+import java.lang.reflect.Array;\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
         addButton(root, "Test killUid", v -> runAsync(() -> testKillUid("killUid")));
         addButton(root, "Test killUidForPermissionChange", v ->
                 runAsync(() -> testKillUid("killUidForPermissionChange")));
-        addButton(root, "Test recent-task filtering", v -> runAsync(this::testRecentTasks));
+        addButton(root, "Test recent-task filtering", v -> runAsync(this::testRecentTasks));\n        addButton(root, "Test recent tasks as shell (root required)", v -> runAsync(this::testRecentTasksAsShell));
         addButton(root, "Try launching target app", v -> runAsync(this::tryLaunchTarget));
         addButton(root, "Clear log", v -> clearLog());
         addButton(root, "Share log", v -> shareLog());
@@ -293,6 +293,32 @@ public class MainActivity extends Activity {
                 + " appId=" + appId + " userId=" + user);
         invokeService("activity", "android.app.IActivityManager$Stub",
                 method, new Object[]{appId, user, "AppList Hider Probe"});
+    }
+
+    private void testRecentTasksAsShell() {
+        appendSection("getRecentTasks as shell UID 2000");
+        try {
+            String apkPath = getApplicationInfo().sourceDir;
+            String inner = "CLASSPATH=" + shellQuote(apkPath)
+                    + " app_process /system/bin com.personal.probetest.ShellRecentTasksProbe "
+                    + userId();
+            String command = "su 2000 -c " + shellQuote(inner);
+            Process process = new ProcessBuilder("su", "-c", command)
+                    .redirectErrorStream(true).start();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) append("shell-probe: " + line);
+            }
+            int exit = process.waitFor();
+            append("shell app_process exitCode=" + exit);
+        } catch (Throwable t) {
+            appendFailure("recent-task shell probe (root grant may be required)", t);
+        }
+    }
+
+    private String shellQuote(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
     }
 
     private void testRecentTasks() {
