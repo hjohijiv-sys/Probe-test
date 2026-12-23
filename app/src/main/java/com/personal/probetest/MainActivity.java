@@ -88,8 +88,9 @@ public class MainActivity extends Activity {
         addButton(root, "Test runtime permission revoke", v -> runAsync(this::testRevokePermission));
         addButton(root, "Test killPackageDependents", v -> runAsync(this::testKillDependents));
         addButton(root, "Test killUid", v -> runAsync(() -> testKillUid("killUid")));
-        addButton(root, "Test killUidForPermissionChange", v ->
-                runAsync(() -> testKillUid("killUidForPermissionChange")));
+        addButton(root, "Test killUidForPermissionChange", v -> runAsync(() -> testKillUid("killUidForPermissionChange")));
+        addButton(root, "Test shared-UID kill as shell (root required)", v -> runAsync(() -> testKillUidAsShell("killUid")));
+        addButton(root, "Test permission-change kill as shell (root required)", v -> runAsync(() -> testKillUidAsShell("killUidForPermissionChange")));
         addButton(root, "Test recent-task filtering", v -> runAsync(this::testRecentTasks));
         addButton(root, "Test recent tasks as shell (root required)", v -> runAsync(this::testRecentTasksAsShell));
         addButton(root, "Try launching target app", v -> runAsync(this::tryLaunchTarget));
@@ -202,8 +203,8 @@ public class MainActivity extends Activity {
         runStep("AppOps resetAllModes", this::testAppOpsReset);
         runStep("runtime permission revoke", this::testRevokePermission);
         // Exercise UID-wide shared-process filtering before the package-dependent kill.
-        runStep("killUid", () -> testKillUid("killUid"));
-        runStep("killUidForPermissionChange", () -> testKillUid("killUidForPermissionChange"));
+        runStep("killUid shared-UID filtering as shell", () -> testKillUidAsShell("killUid"));
+        runStep("killUidForPermissionChange as shell", () -> testKillUidAsShell("killUidForPermissionChange"));
         runStep("killPackageDependents", this::testKillDependents);
         runStep("recent-task filtering", this::testRecentTasks);
     }
@@ -300,11 +301,21 @@ public class MainActivity extends Activity {
 
     private void testRecentTasksAsShell() {
         appendSection("getRecentTasks as shell UID 2000");
+        runShellProbe("recentTasks", String.valueOf(userId()));
+    }
+
+    private void testKillUidAsShell(String method) {
+        int uid = targetUid();
+        appendSection(method + " as shell UID 2000; target UID=" + uid);
+        runShellProbe(method, String.valueOf(uid));
+    }
+
+    private void runShellProbe(String operation, String argument) {
         try {
             String apkPath = getApplicationInfo().sourceDir;
             String inner = "CLASSPATH=" + shellQuote(apkPath)
                     + " app_process /system/bin com.personal.probetest.ShellRecentTasksProbe "
-                    + userId();
+                    + shellQuote(operation) + " " + shellQuote(argument);
             String command = "su 2000 -c " + shellQuote(inner);
             java.lang.Process process = new ProcessBuilder("su", "-c", command)
                     .redirectErrorStream(true).start();
@@ -316,7 +327,7 @@ public class MainActivity extends Activity {
             int exit = process.waitFor();
             append("shell app_process exitCode=" + exit);
         } catch (Throwable t) {
-            appendFailure("recent-task shell probe (root grant may be required)", t);
+            appendFailure("shell probe " + operation + " (root grant may be required)", t);
         }
     }
 
