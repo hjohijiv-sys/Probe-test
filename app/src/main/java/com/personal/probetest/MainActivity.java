@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
     private EditText packageInput;
     private EditText uidInput;
     private TextView output;
+    private volatile String activeTargetPackage;
+    private volatile String activeUidText;
     private final StringBuilder log = new StringBuilder();
     private final Object logLock = new Object();
 
@@ -65,6 +67,7 @@ public class MainActivity extends Activity {
         addButton(root, "Run package-list probes", v -> runAsync(this::runListProbes));
         addButton(root, "Run launcher-resolution probes", v -> runAsync(this::runLauncherProbes));
         addButton(root, "Run all read-only probes", v -> runAsync(this::runAllProbes));
+        addButton(root, "Try launching target app", v -> runAsync(this::tryLaunchTarget));
         addButton(root, "Clear log", v -> clearLog());
         addButton(root, "Share log", v -> shareLog());
 
@@ -165,7 +168,7 @@ public class MainActivity extends Activity {
             appendFailure("getInstalledApplications", t);
         }
 
-        String uidText = uidInput.getText().toString().trim();
+        String uidText = activeUidText;
         if (!uidText.isEmpty()) {
             try {
                 int uid = Integer.parseInt(uidText);
@@ -227,34 +230,45 @@ public class MainActivity extends Activity {
             } catch (Throwable t) {
                 appendFailure("resolveActivity", t);
             }
-            try {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(launch);
-                append("startActivity: REQUEST ACCEPTED");
-            } catch (ActivityNotFoundException e) {
-                append("startActivity: ACTIVITY NOT FOUND");
-            } catch (SecurityException e) {
-                append("startActivity: BLOCKED BY SECURITY (" + e + ")");
-            } catch (Throwable t) {
-                appendFailure("startActivity", t);
+        }
+    }
+
+    private void tryLaunchTarget() {
+        String target = getTargetPackage();
+        if (target == null) return;
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(target);
+            if (launch == null) {
+                append("startActivity: SKIPPED because getLaunchIntentForPackage returned NULL");
+                return;
             }
-        } else {
-            append("startActivity: SKIPPED because no launch intent was returned");
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+            append("startActivity: REQUEST ACCEPTED for " + target);
+        } catch (ActivityNotFoundException e) {
+            append("startActivity: ACTIVITY NOT FOUND");
+        } catch (SecurityException e) {
+            append("startActivity: BLOCKED BY SECURITY (" + e + ")");
+        } catch (Throwable t) {
+            appendFailure("startActivity", t);
         }
     }
 
     private String getTargetPackage() {
-        String value = packageInput.getText().toString().trim();
-        if (value.isEmpty()) {
-            append("ERROR: enter a target package name.");
-            return null;
-        }
-        return value;
+        return activeTargetPackage;
     }
 
     private void runAsync(Runnable task) {
+        String target = packageInput.getText().toString().trim();
+        String uid = uidInput.getText().toString().trim();
+        if (target.isEmpty()) {
+            append("ERROR: enter a target package name.");
+            return;
+        }
+        activeTargetPackage = target;
+        activeUidText = uid;
         new Thread(() -> {
-            appendSection("RUN STARTED");
+            appendSection("RUN STARTED: " + activeTargetPackage);
             task.run();
             appendSection("RUN FINISHED");
         }, "ProbeRunner").start();
