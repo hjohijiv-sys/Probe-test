@@ -306,7 +306,7 @@ public class MainActivity extends Activity {
                     + " app_process /system/bin com.personal.probetest.ShellRecentTasksProbe "
                     + userId();
             String command = "su 2000 -c " + shellQuote(inner);
-            Process process = new ProcessBuilder("su", "-c", command)
+            java.lang.Process process = new ProcessBuilder("su", "-c", command)
                     .redirectErrorStream(true).start();
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream()))) {
