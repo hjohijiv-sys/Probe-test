@@ -190,18 +190,24 @@ public class MainActivity extends Activity {
 
     private void runAllEnforcement() {
         // Explicitly user-triggered: these calls target only the configured test package/UID.
-        testApplicationEnabled();
-        testComponentEnabled();
-        testSuspension();
-        testApplicationHidden();
-        testAppOpsSetMode();
-        testAppOpsSetUidMode();
-        testAppOpsReset();
-        testRevokePermission();
-        testKillDependents();
-        testKillUid("killUid");
-        testKillUid("killUidForPermissionChange");
-        testRecentTasks();
+        runStep("application enabled state", this::testApplicationEnabled);
+        runStep("component enabled state", this::testComponentEnabled);
+        runStep("package suspension", this::testSuspension);
+        runStep("application hidden state", this::testApplicationHidden);
+        runStep("AppOps setMode", this::testAppOpsSetMode);
+        runStep("AppOps setUidMode", this::testAppOpsSetUidMode);
+        runStep("AppOps resetAllModes", this::testAppOpsReset);
+        runStep("runtime permission revoke", this::testRevokePermission);
+        // Exercise UID-wide shared-process filtering before the package-dependent kill.
+        runStep("killUid", () -> testKillUid("killUid"));
+        runStep("killUidForPermissionChange", () -> testKillUid("killUidForPermissionChange"));
+        runStep("killPackageDependents", this::testKillDependents);
+        runStep("recent-task filtering", this::testRecentTasks);
+    }
+
+    private void runStep(String label, Runnable step) {
+        try { step.run(); }
+        catch (Throwable t) { appendFailure("suite step " + label, t); }
     }
 
     private void testApplicationEnabled() {
