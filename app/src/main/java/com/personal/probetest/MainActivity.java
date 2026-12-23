@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
         root.addView(permissionInput);
 
         addButton(root, "Run all read-only probes", v -> runAsync(this::runAllReadOnly));
+        addButton(root, "Run all direct enforcement probes", v -> runAsync(this::runAllEnforcement));
         addButton(root, "Test app enable/disable", v -> runAsync(this::testApplicationEnabled));
         addButton(root, "Test component enable/disable", v -> runAsync(this::testComponentEnabled));
         addButton(root, "Test package suspension", v -> runAsync(this::testSuspension));
@@ -186,6 +187,22 @@ public class MainActivity extends Activity {
     }
 
     // ---- Direct Binder enforcement probes ----
+
+    private void runAllEnforcement() {
+        // Explicitly user-triggered: these calls target only the configured test package/UID.
+        testApplicationEnabled();
+        testComponentEnabled();
+        testSuspension();
+        testApplicationHidden();
+        testAppOpsSetMode();
+        testAppOpsSetUidMode();
+        testAppOpsReset();
+        testRevokePermission();
+        testKillDependents();
+        testKillUid("killUid");
+        testKillUid("killUidForPermissionChange");
+        testRecentTasks();
+    }
 
     private void testApplicationEnabled() {
         String target = getTargetPackage();
