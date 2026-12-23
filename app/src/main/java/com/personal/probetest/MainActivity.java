@@ -383,7 +383,7 @@ public class MainActivity extends Activity {
     private int userId() {
         String value = activeUidText;
         if (!value.isEmpty()) return Integer.parseInt(value) / 100000;
-        return UserHandle.myUserId();
+        return Process.myUid() / 100000;
     }
 
     private Object invokeService(String serviceName, String stubName,
