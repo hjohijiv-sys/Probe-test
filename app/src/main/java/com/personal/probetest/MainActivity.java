@@ -18,7 +18,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.lang.reflect.Array;\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;
+import java.lang.reflect.Array;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -88,7 +90,8 @@ public class MainActivity extends Activity {
         addButton(root, "Test killUid", v -> runAsync(() -> testKillUid("killUid")));
         addButton(root, "Test killUidForPermissionChange", v ->
                 runAsync(() -> testKillUid("killUidForPermissionChange")));
-        addButton(root, "Test recent-task filtering", v -> runAsync(this::testRecentTasks));\n        addButton(root, "Test recent tasks as shell (root required)", v -> runAsync(this::testRecentTasksAsShell));
+        addButton(root, "Test recent-task filtering", v -> runAsync(this::testRecentTasks));
+        addButton(root, "Test recent tasks as shell (root required)", v -> runAsync(this::testRecentTasksAsShell));
         addButton(root, "Try launching target app", v -> runAsync(this::tryLaunchTarget));
         addButton(root, "Clear log", v -> clearLog());
         addButton(root, "Share log", v -> shareLog());
